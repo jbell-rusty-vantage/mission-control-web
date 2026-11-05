@@ -1,0 +1,5 @@
+.mc-panel { border: 1px solid #35413e; border-radius: 12px; padding: 28px; background: #171e1d; }
+.mc-panel__heading { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.mc-panel h2 { margin: 0; font-size: 1.15rem; font-weight: 550; }
+.mc-panel__status { font: 500 .75rem/1.4 ui-sans-serif, system-ui, sans-serif; border: 1px solid #53605c; padding: 5px 10px; border-radius: 100px; color: #b9c6c1; }
+.mc-panel p { margin-bottom: 0; }
