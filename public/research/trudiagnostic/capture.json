@@ -1,8 +1,8 @@
 {
   "runId": "46a07025-9d37-5d3b-9d8d-96fec5627975",
-  "outcome": "running",
-  "reviewStatus": "open",
-  "phase": "active",
+  "outcome": "completed",
+  "reviewStatus": "resolved",
+  "phase": "terminal",
   "report": "# TruDiagnostic: evidence brief\n\n## Tests and interpretation\n- TruAge reports use a single finger-stick blood sample and include three core aging clocks. [S1]\n- TruHealth is described as a finger-prick blood test reporting more than 80 markers across organ systems, gut, toxins, and nutrition/methylation. [S2]\n- DNA methylation is measured in blood; methylation-based surrogates of proteins, metabolites and clinical markers are predictions, not direct assays of those substances. Do not equate a methylation-derived marker with its directly measured counterpart. [S1][S5]\n- OMICmAge, described as developed with Harvard, is TruAge's primary biological-age clock; it uses epigenetic biomarkers spanning proteins, metabolites and clinical measures. [S1]\n- SYMPHONYAge, described as developed with Yale, estimates ages across 11 organ systems using clinical biomarkers. [S1]\n- DunedinPACE, described as developed with Duke, uses methylation patterns to estimate the pace of aging in biological years per calendar year, rather than a static age. [S1]\n\n## Leadership\nThe company lists Matt Dawson as CEO, Anastasia Medytska as president, and Mike Mallin as chief science officer. [S3]\n\n## Company-cited TwiNS study\nIn a randomized paired-twin trial, 42 participants (21 pairs) followed vegan or healthy omnivorous diets for eight weeks; the primary endpoint was change in blood DNA methylation profiles. [S4][S5] The vegan group showed decreases in overall epigenetic age acceleration, alongside reduced calorie intake; the study also examined methylation surrogates. [S5] Interpretation is limited by the small sample, short duration, calorie-intake differences and reliance on surrogate biomarkers: these findings do not establish long-term health or lifespan effects. [S4][S5]\n\n## Sources\n- [S1] TruDiagnostic, [TruAge](https://www.trudiagnostic.com/about-truage).\n- [S2] TruDiagnostic, [TruHealth](https://www.trudiagnostic.com/about-truhealth).\n- [S3] TruDiagnostic, [About us](https://www.trudiagnostic.com/about-us).\n- [S4] TruDiagnostic, [TwiNS trial summary](https://www.trudiagnostic.com/interventional-trials/a-vegan-diet-slows-aging-faster-than-an-omnivore-diet).\n- [S5] [PubMed study abstract](https://pubmed.ncbi.nlm.nih.gov/39069614/).",
   "assertions": [
     {
@@ -192,12 +192,24 @@
       "at": "2026-11-09T19:30:40.706754+00:00",
       "kind": "human_task.created",
       "role": null
+    },
+    {
+      "id": "01a1c1e6-6c88-72fc-902d-d72cf64f1405",
+      "at": "2026-11-09T20:01:05.412696+00:00",
+      "kind": "human_task.resolved",
+      "role": null
+    },
+    {
+      "id": "01a1c1e6-a98c-7784-9c0d-4cb7ecab3264",
+      "at": "2026-11-09T20:01:18.118246+00:00",
+      "kind": "workflow_run.terminalize",
+      "role": null
     }
   ],
   "models": {
     "gpt-6.1-terra": 3,
     "gpt-6-luna": 1
   },
-  "receiptCount": 127,
+  "receiptCount": 132,
   "modelCostUpperEstimateUsd": 0.02699
 }
