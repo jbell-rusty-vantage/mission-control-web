@@ -34,4 +34,7 @@ li { padding-block: .35rem; overflow-wrap: anywhere; }
 .mission-timeline ol { padding: 0; }
 .mission-timeline li { display: grid; grid-template-columns: 8rem 1fr 7rem; align-items: baseline; gap: .5rem; border-bottom: 1px solid #303a37; padding: .65rem 0; }
 .research code { overflow-wrap: anywhere; }
+.research details { padding: .9rem 0; border-top: 1px solid #35413e; }
+.research summary { cursor: pointer; font-weight: 600; }
+.research blockquote { margin-inline: 0; border-left: 2px solid #97d5bd; padding-left: 1rem; line-height: 1.6; }
 @media(max-width:560px) { .mission-timeline li { grid-template-columns: 1fr 1.4fr; } .mission-timeline small { grid-column: 2; } }
