@@ -1,24 +1,21 @@
 # Mission Control web
 
-Fresh standalone app foundation approved 2026-11-05. MC-owned React parts are consumed by this app and AI Engineer. The existing runtime stays in `../mission-control`; this is not a second orchestration service.
+The home page links to the TruDiagnostic research showcase and an authenticated, read-only run monitor. The showcase serves a reviewed export from disk. The monitor connects directly to Mission Control’s Socket.IO `/missions` namespace. A visitor to the showcase does not need a runtime credential.
 
 ## Local development
 
-Node 24+, pnpm 11.15.1:
+Use Node 24+ and the pinned pnpm version. Run `pnpm install --frozen-lockfile`, then `pnpm dev` or `pnpm check` followed by `pnpm start`. The app listens at http://127.0.0.1:3101. The health route reports web-process health only.
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm dev
-```
+## Observing a run
 
-Open http://127.0.0.1:3101. `pnpm check` typechecks and builds. `pnpm start` serves the production build. `/api/health` reports web-process health and explicitly marks the backend not connected.
+Serve the configured backend using `mission_control.bootstrap.realtime:create_asgi_app`. For the local showcase, its port is 8018 and its Socket.IO origin allowlist includes `http://127.0.0.1:3101`. On Windows use `--loop mission_control.bootstrap.api:api_loop_factory`. Set `MISSION_SOCKET_ORIGIN` to the trusted backend origin when starting the web app when the default differs. A deployed monitor requires an HTTPS origin.
 
-Next.js 16.4.5 App Router, React 19.3.1 and TypeScript 5.9.3 are pinned in the package/lockfile. [Framework setup reference](https://nextjs.org/docs/app/getting-started/installation).
+Open `/stream` and enter the application, run ID and your scoped runtime bearer. The browser sends it to the configured backend through the namespace authentication handshake. It is held in memory while connected. Reconnects resume the journal and execution cursors during that connection. The monitor displays up to 200 recent entries. Use the file recorder for a full capture.
 
-## Integration boundary
+From this repo, run `node scripts/record-run.mjs <api-origin> <application> <run-id> <token-file> <new-jsonl-file>`. Use private paths for the credential and recording. Subscribe before starting the submitted run. Mask or exclude raw event payloads from a public export. A gap or detached subscription needs inspection before describing a recording as complete.
 
-`packages/react` owns reusable MC UI, without app-specific auth, database or Next.js imports. It currently exports the disconnected panel used by both applications, proving package consumption only. Future mission/workflow/agent configuration components consume typed data and actions supplied through application adapters. Deep Agents remains the primary runtime provider; provider adaptation and lifecycle stay in Mission Control.
+## TruDiagnostic showcase
 
-Next work: inspect and bind actual MC HTTP contracts, implement verified user sessions/application scope, then add real mission reads/configuration/actions. Do not infer authorization from a browser-provided application ID or duplicate lifecycle state here. MC acceptance/delivery/applied effects and W-gate qualification remain distinct.
+`/showcases/trudiagnostic` reads `public/research/trudiagnostic/capture.json`, the report and the source-linked assertions. The captured workflow was an AI Engineer Goal Loop in a dedicated Temporal namespace. Firecrawl acquired the sources before launch. Terra synthesized the frozen excerpts and Luna checked the outputs. The full source snapshots, manifest, runtime receipts and file digests are retained separately in the local evidence bundle. Public assets use selected event metadata, source URLs and content hashes. The capture’s run outcome comes from the runtime inspection.
 
-No backend API, authentication, database, Temporal worker, paid provider call or remote deployment is configured by this setup. No sample missions or course content were generated. Schema acceptance does not mandate a prototype.
+Reusable presentation lives in `packages/react`. The runtime remains responsible for authorization, event contracts and workflow outcomes.

@@ -1,0 +1,203 @@
+{
+  "runId": "46a07025-9d37-5d3b-9d8d-96fec5627975",
+  "outcome": "running",
+  "reviewStatus": "open",
+  "phase": "active",
+  "report": "# TruDiagnostic: evidence brief\n\n## Tests and interpretation\n- TruAge reports use a single finger-stick blood sample and include three core aging clocks. [S1]\n- TruHealth is described as a finger-prick blood test reporting more than 80 markers across organ systems, gut, toxins, and nutrition/methylation. [S2]\n- DNA methylation is measured in blood; methylation-based surrogates of proteins, metabolites and clinical markers are predictions, not direct assays of those substances. Do not equate a methylation-derived marker with its directly measured counterpart. [S1][S5]\n- OMICmAge, described as developed with Harvard, is TruAge's primary biological-age clock; it uses epigenetic biomarkers spanning proteins, metabolites and clinical measures. [S1]\n- SYMPHONYAge, described as developed with Yale, estimates ages across 11 organ systems using clinical biomarkers. [S1]\n- DunedinPACE, described as developed with Duke, uses methylation patterns to estimate the pace of aging in biological years per calendar year, rather than a static age. [S1]\n\n## Leadership\nThe company lists Matt Dawson as CEO, Anastasia Medytska as president, and Mike Mallin as chief science officer. [S3]\n\n## Company-cited TwiNS study\nIn a randomized paired-twin trial, 42 participants (21 pairs) followed vegan or healthy omnivorous diets for eight weeks; the primary endpoint was change in blood DNA methylation profiles. [S4][S5] The vegan group showed decreases in overall epigenetic age acceleration, alongside reduced calorie intake; the study also examined methylation surrogates. [S5] Interpretation is limited by the small sample, short duration, calorie-intake differences and reliance on surrogate biomarkers: these findings do not establish long-term health or lifespan effects. [S4][S5]\n\n## Sources\n- [S1] TruDiagnostic, [TruAge](https://www.trudiagnostic.com/about-truage).\n- [S2] TruDiagnostic, [TruHealth](https://www.trudiagnostic.com/about-truhealth).\n- [S3] TruDiagnostic, [About us](https://www.trudiagnostic.com/about-us).\n- [S4] TruDiagnostic, [TwiNS trial summary](https://www.trudiagnostic.com/interventional-trials/a-vegan-diet-slows-aging-faster-than-an-omnivore-diet).\n- [S5] [PubMed study abstract](https://pubmed.ncbi.nlm.nih.gov/39069614/).",
+  "assertions": [
+    {
+      "claim": "TruAge reports use a single finger-stick blood sample and include three core aging clocks.",
+      "source_ids": [
+        "S1"
+      ]
+    },
+    {
+      "claim": "TruHealth is described as a finger-prick blood test reporting more than 80 markers across organ systems, gut, toxins, and nutrition/methylation.",
+      "source_ids": [
+        "S2"
+      ]
+    },
+    {
+      "claim": "DNA methylation is measured in blood; methylation-based surrogates of proteins, metabolites and clinical markers are predictions, not direct assays of those substances.",
+      "source_ids": [
+        "S1",
+        "S5"
+      ]
+    },
+    {
+      "claim": "OMICmAge, described as developed with Harvard, is TruAge's primary biological-age clock and uses epigenetic biomarkers spanning proteins, metabolites and clinical measures.",
+      "source_ids": [
+        "S1"
+      ]
+    },
+    {
+      "claim": "SYMPHONYAge, described as developed with Yale, estimates ages across 11 organ systems using clinical biomarkers.",
+      "source_ids": [
+        "S1"
+      ]
+    },
+    {
+      "claim": "DunedinPACE, described as developed with Duke, uses methylation patterns to estimate the pace of aging in biological years per calendar year, rather than a static age.",
+      "source_ids": [
+        "S1"
+      ]
+    },
+    {
+      "claim": "The company lists Matt Dawson as CEO, Anastasia Medytska as president, and Mike Mallin as chief science officer.",
+      "source_ids": [
+        "S3"
+      ]
+    },
+    {
+      "claim": "In a randomized paired-twin trial, 42 participants (21 pairs) followed vegan or healthy omnivorous diets for eight weeks; the primary endpoint was change in blood DNA methylation profiles.",
+      "source_ids": [
+        "S4",
+        "S5"
+      ]
+    },
+    {
+      "claim": "The vegan group showed decreases in overall epigenetic age acceleration, alongside reduced calorie intake; the study also examined methylation surrogates.",
+      "source_ids": [
+        "S5"
+      ]
+    },
+    {
+      "claim": "Interpretation is limited by the small sample, short duration, calorie-intake differences and reliance on surrogate biomarkers; the findings do not establish long-term health or lifespan effects.",
+      "source_ids": [
+        "S4",
+        "S5"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://www.trudiagnostic.com/about-truage",
+      "sha256": "b0f881481f22a4670752d2fe745a6504b48604672ca24b6c4da4c797e6fb0273"
+    },
+    {
+      "id": "S2",
+      "url": "https://www.trudiagnostic.com/about-truhealth",
+      "sha256": "87672abb6e070b4cc5588af403e2c70d573766fdb0f42346f28dc9914a20c346"
+    },
+    {
+      "id": "S3",
+      "url": "https://www.trudiagnostic.com/about-us",
+      "sha256": "506d9b6d05da8d0c7b63b6b2fd9782195de25be829c129f6fc2f803c412bc5ed"
+    },
+    {
+      "id": "S4",
+      "url": "https://www.trudiagnostic.com/interventional-trials/a-vegan-diet-slows-aging-faster-than-an-omnivore-diet",
+      "sha256": "642b232c9397924860b858697e1a943b760f61818cb4af52d3bc80f5fff6df1a"
+    },
+    {
+      "id": "S5",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39069614/",
+      "sha256": "a66f42da3c4989f1914e3568906388cd63e3e9040246cada132b8a972c140d50"
+    }
+  ],
+  "events": [
+    {
+      "id": "01a1c1c7-d360-76d9-9ec5-f032ea925fad",
+      "at": "2026-11-09T19:26:56.195458+00:00",
+      "kind": "workflow_run.admitted",
+      "role": null
+    },
+    {
+      "id": "01a1c1c8-74a4-7252-a884-bdf98d8b601e",
+      "at": "2026-11-09T19:28:17.962240+00:00",
+      "kind": "workflow_run.start",
+      "role": null
+    },
+    {
+      "id": "01a1c1c8-de5f-79af-b068-516f46306642",
+      "at": "2026-11-09T19:28:49.247605+00:00",
+      "kind": "model_request",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c8-fc53-71fc-b28c-6bdcdb6ba78c",
+      "at": "2026-11-09T19:28:56.915527+00:00",
+      "kind": "tool_call_completed",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-0167-71b1-b3a5-1e593b2b0710",
+      "at": "2026-11-09T19:28:58.215914+00:00",
+      "kind": "model_request",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-4f72-751b-8fdf-730fc9f87def",
+      "at": "2026-11-09T19:29:18.194615+00:00",
+      "kind": "tool_call_completed",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-549d-7c2e-b9f3-3cf830fb4074",
+      "at": "2026-11-09T19:29:19.517214+00:00",
+      "kind": "tool_call_completed",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-5839-7b46-bc7f-84dcdc605214",
+      "at": "2026-11-09T19:29:20.442532+00:00",
+      "kind": "model_request",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-6883-7cda-8002-d0054fd4afa1",
+      "at": "2026-11-09T19:29:24.611418+00:00",
+      "kind": "tool_call_completed",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1c9-6ea4-7e59-9de5-cf16c5093507",
+      "at": "2026-11-09T19:29:26.180752+00:00",
+      "kind": "run_result",
+      "role": "executor"
+    },
+    {
+      "id": "01a1c1ca-1f76-7164-b9ac-9d70d10628d0",
+      "at": "2026-11-09T19:30:11.446398+00:00",
+      "kind": "model_request",
+      "role": "verifier"
+    },
+    {
+      "id": "01a1c1ca-2f19-7fc2-824b-6eb2981bc983",
+      "at": "2026-11-09T19:30:15.449923+00:00",
+      "kind": "tool_call_completed",
+      "role": "verifier"
+    },
+    {
+      "id": "01a1c1ca-3418-79a9-adfd-06f9296c45dd",
+      "at": "2026-11-09T19:30:16.728226+00:00",
+      "kind": "run_result",
+      "role": "verifier"
+    },
+    {
+      "id": "01a1c1ca-88cb-7242-92aa-5241344c4251",
+      "at": "2026-11-09T19:30:38.200946+00:00",
+      "kind": "output.fulfilled",
+      "role": null
+    },
+    {
+      "id": "01a1c1ca-8bba-7056-a579-890d8edc4fa9",
+      "at": "2026-11-09T19:30:38.981339+00:00",
+      "kind": "output.fulfilled",
+      "role": null
+    },
+    {
+      "id": "01a1c1ca-97c2-759e-b127-fa3c35382399",
+      "at": "2026-11-09T19:30:40.706754+00:00",
+      "kind": "human_task.created",
+      "role": null
+    }
+  ],
+  "models": {
+    "gpt-6.1-terra": 3,
+    "gpt-6-luna": 1
+  },
+  "receiptCount": 127,
+  "modelCostUpperEstimateUsd": 0.02699
+}
