@@ -37,4 +37,9 @@ li { padding-block: .35rem; overflow-wrap: anywhere; }
 .research details { padding: .9rem 0; border-top: 1px solid #35413e; }
 .research summary { cursor: pointer; font-weight: 600; }
 .research blockquote { margin-inline: 0; border-left: 2px solid #97d5bd; padding-left: 1rem; line-height: 1.6; }
+.mc-workspace label { margin-top: 1rem; max-width: 100%; }
+.mc-workspace select { font: inherit; padding: .55rem; min-width: 0; max-width: 100%; }
+.mc-workspace ul { padding: 0; list-style: none; }
+.mc-workspace li { padding: .75rem 0; border-bottom: 1px solid #35413e; }
+.mc-workspace code { font-size: .85rem; }
 @media(max-width:560px) { .mission-timeline li { grid-template-columns: 1fr 1.4fr; } .mission-timeline small { grid-column: 2; } }

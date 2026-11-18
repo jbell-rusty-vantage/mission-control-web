@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import config from "../../../../public/research/trudiagnostic/run-configuration.json";
-import { MissionTimeline, type TimelineEntry } from "@belllabs/mission-control-react";
+import { MissionMap, MissionTimeline, type TimelineEntry } from "@belllabs/mission-control-react";
 
 type Source = { id: string; url: string; sha256: string };
 type Capture = {
@@ -18,7 +18,7 @@ export default async function Showcase() {
   return <><header><a href="/">Mission Control</a><a href="/stream">Live observation ↗</a></header>
     <main className="research"><div className="eyebrow">Research mission</div><h1>What does TruDiagnostic measure?</h1>
     <p className="lede">From a finger-stick blood sample to a biological age estimate. Trace a Deep Agents research mission through the evidence behind TruDiagnostic’s tests.</p>
-    <div className="actions"><a href={assetRoot+"/report.md"}>Read the report ↗</a><a href="#timeline">Explore the run ↓</a></div>
+    <div className="actions"><a href={assetRoot+"/report.md"}>Read the report ↗</a><a href="#mission-map">Replay the mission ↓</a></div>
     <section><h2>Mission brief</h2><p>Distinguish measured DNA methylation from inferred biomarkers. Explain the clocks, identify the company leadership, and check its account of the twin study against the published abstract. Cite each finding.</p>
     <dl className="facts"><div><dt>Workflow</dt><dd>Goal Loop · Deep Agents</dd></div><div><dt>Evidence capture</dt><dd>Firecrawl · five source snapshots</dd></div>
     <div><dt>Researcher</dt><dd>GPT-6.1 Terra</dd></div><div><dt>Verifier</dt><dd>GPT-6 Luna</dd></div>
@@ -49,6 +49,9 @@ export default async function Showcase() {
     <ol className="claims">{capture.assertions.map((item,index) => <li key={index}>{item.claim}
       <div>{item.source_ids.map(id => <a key={id} href={sources.get(id)?.url}>{id} ↗ </a>)}</div></li>)}</ol>
     <a href={assetRoot+"/assertions.json"} download>Download assertions</a></section>
+    <section id="mission-map"><h2>Replay the mission</h2>
+    <p>Step through {capture.events.length} selected events from the research run. Each room highlights the activity its event records. The replay advances one event every 1.5 seconds.</p>
+    <MissionMap mode="recorded" events={capture.events} /></section>
     <section id="timeline"><h2>Recorded timeline</h2><p>Selected events from {capture.receiptCount} recorded mission and provider events.</p>
     <MissionTimeline events={capture.events}/></section>
     <section><h2>Capture provenance</h2><code>{capture.runId}</code><p>The researcher worked from frozen source excerpts. The capture includes the source URLs and SHA-256 hashes.</p>

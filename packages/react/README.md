@@ -1,6 +1,6 @@
 # Mission Control React
 
-Reusable presentation owned by Mission Control web. Standalone MC and AI Engineer import this package; currently it contains only an honest disconnected panel. No fake mission model is introduced.
+Reusable presentation owned by Mission Control web. The package exports a connection panel, a filterable mission timeline and an event-driven mission map. The map accepts events in display order. Its recorded mode starts at the first event and supports manual or timed replay. Its stream mode follows the latest event until the operator selects an earlier one.
 
 Keep components independent of Next.js, environment variables, auth, HTTP side effects and product-specific database contracts. Future views accept typed state/actions through host adapters. Lifecycle and provider logic stay in the MC runtime.
 

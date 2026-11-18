@@ -3,3 +3,28 @@
 .mc-panel h2 { margin: 0; font-size: 1.15rem; font-weight: 550; }
 .mc-panel__status { font: 500 .75rem/1.4 ui-sans-serif, system-ui, sans-serif; border: 1px solid #53605c; padding: 5px 10px; border-radius: 100px; color: #b9c6c1; }
 .mc-panel p { margin-bottom: 0; }
+
+.mc-map { border: 1px solid #354b46; padding: clamp(.8rem, 3vw, 1.6rem); border-radius: 12px; background: #141d1d; color: #eff3f1; }
+.mc-map-focus { display: grid; gap: .35rem; margin: 0 0 .75rem; max-width: 36rem; font-size: .9rem; }
+.mc-map-focus select { min-width: 0; max-width: 100%; padding: .45rem; font: inherit; }
+.mc-map-rooms { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: .35rem; padding: .9rem .45rem; border-radius: .35rem; background: repeating-linear-gradient(90deg,transparent 0 19px,#31413e60 19px 20px), repeating-linear-gradient(0deg,#121b1b 0 19px,#31413e60 19px 20px); }
+.mc-map-rooms button { width: 100%; padding: .6rem .15rem; color: #c8d8d2; background: #202d2b; border: 1px solid #597068; border-radius: .3rem; font: inherit; font-size: .85rem; cursor: pointer; overflow-wrap: anywhere; }
+.mc-map-rooms button[aria-current="step"] { color: #d7ffdf; background: #21413a; border: 2px solid #a3e8c4; font-weight: 650; }
+.mc-map-rooms button:disabled { opacity: .47; cursor: default; }
+.mc-map-room-mark { display: block; width: .6rem; height: .6rem; margin: 0 auto .45rem; border: 1px solid currentColor; border-radius: 50%; }
+.mc-map-rooms [aria-current="step"] .mc-map-room-mark { background: #a3e8c4; }
+.mc-map-detail { padding: 1.15rem .15rem .5rem; }
+.mc-map-event-heading, .mc-map-controls { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
+.mc-map-event-heading strong { font-size: 1.18rem; }
+.mc-map-event-heading time { color: #b6c7be; font-size: .84rem; }
+.mc-map-detail dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .32rem .75rem; font-size: .88rem; }
+.mc-map-detail dt { color: #b2bfb8; }
+.mc-map-detail dd { margin: 0; overflow-wrap: anywhere; }
+.mc-map-scrub { display: grid; gap: .25rem; color: #dce7e2; font-size: .88rem; }
+.mc-map-scrub input { width: 100%; padding: 0; accent-color: #99dcbb; }
+.mc-map-controls { gap: .5rem; margin-top: .6rem; }
+.mc-map-controls button { padding: .45rem .75rem; border: 1px solid #597068; border-radius: .3rem; color: #dce7e2; background: #202d2b; font: inherit; font-size: .9rem; cursor: pointer; }
+.mc-map-controls button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 430px) {
+  .mc-map-rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

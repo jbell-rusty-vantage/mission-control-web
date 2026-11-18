@@ -1,6 +1,6 @@
 # Mission Control web
 
-The home page links to the TruDiagnostic research showcase and an authenticated, read-only run monitor. The showcase serves a reviewed export from disk. The monitor connects directly to Mission Control’s Socket.IO `/missions` namespace. A visitor to the showcase does not need a runtime credential.
+The home page links to a recorded research mission and an authenticated run monitor. Both display a mission map. The public replay uses selected events from the reviewed TruDiagnostic capture. The operator map uses events delivered by Mission Control’s Socket.IO `/missions` namespace.
 
 ## Local development
 
@@ -10,12 +10,24 @@ Use Node 24+ and the pinned pnpm version. Run `pnpm install --frozen-lockfile`, 
 
 Serve the configured backend using `mission_control.bootstrap.realtime:create_asgi_app`. For the local showcase, its port is 8018 and its Socket.IO origin allowlist includes `http://127.0.0.1:3101`. On Windows use `--loop mission_control.bootstrap.api:api_loop_factory`. Set `MISSION_SOCKET_ORIGIN` to the trusted backend origin when starting the web app when the default differs. A deployed monitor requires an HTTPS origin.
 
-Open `/stream` and enter the application, run ID and your scoped runtime bearer. The browser sends it to the configured backend through the namespace authentication handshake. It is held in memory while connected. Reconnects resume the journal and execution cursors during that connection. The monitor displays up to 200 recent entries. Use the file recorder for a full capture.
+Open `/stream` and enter the application, run ID and scoped runtime bearer. The browser uses it for the socket handshake and keeps it in memory during the operator session. Connect before the mission starts to follow provider frames from the beginning. Reconnects resume the journal and execution cursors within the session. The map holds up to 200 events in delivery order. **Follow activity** can follow the entire mission, one execution generation or one observed child. Select a room or use the event slider to inspect an earlier event. **Follow newest** resumes following arrivals. Provider frames carry the execution, workflow unit, generation and child reference when reported. The child listing distinguishes lifecycle-only and partial visibility.
+
+**Read workspace captures** lists the attempt boundaries the runtime has recorded. Choose a capture to inspect its roots, file paths, sizes, digests and body custody. The web server forwards the operator bearer only to the configured Mission Control origin through the scoped `closures` and `points/{point}/closure` GET routes. Summary reads require `workflow_run.read`. The detailed file inventory also requires `workflow_run.read_checkpoint_summary`. Responses use private, non-cacheable headers. A capture reflects the recorded attempt boundary and reports any file or byte limits that applied.
 
 From this repo, run `node scripts/record-run.mjs <api-origin> <application> <run-id> <token-file> <new-jsonl-file>`. Use private paths for the credential and recording. Subscribe before starting the submitted run. Mask or exclude raw event payloads from a public export. A gap or detached subscription needs inspection before describing a recording as complete.
 
 ## TruDiagnostic showcase
 
 `/showcases/trudiagnostic` reads `public/research/trudiagnostic/capture.json`, the report and the source-linked assertions. The captured workflow was an AI Engineer Goal Loop in a dedicated Temporal namespace. Firecrawl acquired the sources before launch. Terra synthesized the frozen excerpts and Luna checked the outputs. The full source snapshots, manifest, runtime receipts and file digests are retained separately in the local evidence bundle. Public assets use selected event metadata, source URLs and content hashes. The capture’s run outcome comes from the runtime inspection.
+
+Open `/showcases/trudiagnostic#mission-map` for a credential-free replay. Each room represents the activity associated with a recorded event. Play advances one selected event every 1.5 seconds. The timestamps preserve the actual intervals in UTC.
+
+## Viewing the same computer as the agent
+
+The Deep Agents state backend stores files in graph state. Mission Control’s current browser tool opens a fresh worker-side browser profile per page and returns the final URL, title and a text excerpt. An interactive desktop needs a graphical session that the agent actually uses. [Deep Agents backends](https://docs.langchain.com/oss/python/deepagents/backends) · [Mission Control browser tool](../mission-control/src/mission_control/adapters/deep_agents/browser_tool.py)
+
+For a first browser pilot, pin a persistent browser to one mission execution and scope the observer to the same application, tenant, execution and generation. The provider adapter would supply a short-lived viewing capability. Close it at execution end. For human input, the operator would acquire an explicit handoff, the agent would pause, and handing control back would release that lease. Prove the binding by observing a page change in both views, verifying a second run cannot see it and confirming that access expires. LangChain documents thread-scoped persistent browsers, and Browserbase demonstrates retrieving the viewer for the specific browser session that Stagehand drives. [Deep Agents browser use](https://docs.langchain.com/oss/python/deepagents/browser-use) · [Browserbase research session and viewer](https://docs.browserbase.com/integrations/vercel/quickstart)
+
+For a whole desktop, a graphical sandbox must host the agent’s GUI applications and expose that same display. Daytona documents this arrangement with its sandbox desktop viewer. BellLabs’ Deep Agents adapter currently defines factories for state, Docker and LangSmith. A Daytona factory and viewer binding would be additional integration work. [Daytona sandbox desktop](https://www.daytona.io/docs/en/vnc-access/) · [BellLabs Deep Agents adapter](../mission-control/src/mission_control/adapters/deep_agents/AGENTS.md)
 
 Reusable presentation lives in `packages/react`. The runtime remains responsible for authorization, event contracts and workflow outcomes.
