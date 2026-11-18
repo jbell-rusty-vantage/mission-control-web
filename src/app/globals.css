@@ -42,4 +42,5 @@ li { padding-block: .35rem; overflow-wrap: anywhere; }
 .mc-workspace ul { padding: 0; list-style: none; }
 .mc-workspace li { padding: .75rem 0; border-bottom: 1px solid #35413e; }
 .mc-workspace code { font-size: .85rem; }
+.operator-command { display: block; padding: 1rem; background: #17211f; border-radius: .35rem; overflow-wrap: anywhere; }
 @media(max-width:560px) { .mission-timeline li { grid-template-columns: 1fr 1.4fr; } .mission-timeline small { grid-column: 2; } }

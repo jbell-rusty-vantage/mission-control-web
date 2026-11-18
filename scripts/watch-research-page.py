@@ -36,7 +36,7 @@ class LocalPageView(AsyncioBrowserSubprocessRunner):
         if result.exit_code or request.arguments[-2:] != ("get", "title"):
             return result
         print(
-            f"Watching the tool's browser on this computer for {self.seconds} seconds.",
+            f"Watching the tool's browser on this computer ({self.seconds}s).",
             flush=True,
         )
         if self.capture:
