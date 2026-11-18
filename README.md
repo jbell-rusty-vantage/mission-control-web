@@ -24,6 +24,12 @@ Open `/showcases/trudiagnostic#mission-map` for a credential-free replay. Each r
 
 ## Viewing the same computer as the agent
 
+On this Windows workstation, open a second PowerShell in the Mission Control web repository and run the following command. It opens one visible browser for 20 seconds on MDN’s WebXR Device API documentation. Mission Control's actual Deep Agents page tool drives that window, using its reviewed CLI pin, isolated profile and single-host grant. The operator launcher invokes the tool directly. Add `--capture` to save an image from this tab to a new local folder under `.scratch`. [Local operator launcher](scripts/watch-research-page.py) · [MDN WebXR Device API](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API)
+
+```powershell
+..\mission-control\.venv\Scripts\python.exe scripts/watch-research-page.py
+```
+
 The Deep Agents state backend stores files in graph state. Mission Control’s current browser tool opens a fresh worker-side browser profile per page and returns the final URL, title and a text excerpt. An interactive desktop needs a graphical session that the agent actually uses. [Deep Agents backends](https://docs.langchain.com/oss/python/deepagents/backends) · [Mission Control browser tool](../mission-control/src/mission_control/adapters/deep_agents/browser_tool.py)
 
 For a first browser pilot, pin a persistent browser to one mission execution and scope the observer to the same application, tenant, execution and generation. The provider adapter would supply a short-lived viewing capability. Close it at execution end. For human input, the operator would acquire an explicit handoff, the agent would pause, and handing control back would release that lease. Prove the binding by observing a page change in both views, verifying a second run cannot see it and confirming that access expires. LangChain documents thread-scoped persistent browsers, and Browserbase demonstrates retrieving the viewer for the specific browser session that Stagehand drives. [Deep Agents browser use](https://docs.langchain.com/oss/python/deepagents/browser-use) · [Browserbase research session and viewer](https://docs.browserbase.com/integrations/vercel/quickstart)
