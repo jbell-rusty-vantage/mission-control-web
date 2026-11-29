@@ -65,7 +65,7 @@ async def watch(seconds: int, capture: bool) -> None:
     # The runtime resolves its deployment root at import time.
     os.environ.setdefault(
         "MISSION_CONTROL_HOME",
-        str(Path(__file__).resolve().parents[2] / "mission-control"),
+        str(Path(__file__).resolve().parents[2] / "agentic-mission-control"),
     )
     os.environ.setdefault("MISSION_CONTROL_APPLICATION", "ai-engineer")
     from mission_control.adapters.capabilities.capability_pins import CapabilityPins
