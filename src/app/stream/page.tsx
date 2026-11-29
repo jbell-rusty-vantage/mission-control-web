@@ -7,7 +7,7 @@ export default function Stream() {
     <main><h1>Mission observation</h1><StreamMonitor endpoint={missionOrigin()} />
       <section id="local-browser"><h2>Watch a local research browser</h2>
         <p>From a PowerShell in the BellLabs workspace, run this command to see the browser that reads MDN’s WebXR documentation. The tool opens a window on this computer for 20 seconds and closes it after the read.</p>
-        <code className="operator-command">{String.raw`.\platform\mission-control\.venv\Scripts\python.exe .\platform\mission-control-web\scripts\watch-research-page.py`}</code>
+        <code className="operator-command">{String.raw`.\platform\agentic-mission-control\.venv\Scripts\python.exe .\platform\mission-control-web\scripts\watch-research-page.py`}</code>
         <p>This demonstration runs one tool call. Add <code>--capture</code> to keep an image of the tab.</p>
       </section></main></>;
 }
