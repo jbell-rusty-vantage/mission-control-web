@@ -19,6 +19,10 @@ export type Overview = Listing & {
 export type Report = {
   hash: string; text: string; revision: string; bytes: number; submitted: number; accepted: number;
 };
+export type MapEvidence = {
+  source: Omit<Report, "text">;
+  members: (Report & { key: string; address: string })[];
+};
 export type WorkspaceHost = {
   list(signal: AbortSignal): Promise<Listing[]>;
   bind(target: Binding): {
@@ -26,6 +30,7 @@ export type WorkspaceHost = {
     read: Read;
     inspect(signal: AbortSignal): Promise<Overview>;
     report(signal: AbortSignal): Promise<Report>;
+    members(signal: AbortSignal): Promise<MapEvidence>;
   };
 };
 

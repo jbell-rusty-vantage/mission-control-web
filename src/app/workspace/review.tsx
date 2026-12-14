@@ -6,7 +6,7 @@ import {
 } from "@belllabs/mission-control-react";
 import {
   blankDesk, draftKey, editDesk, restoreDesk, type Desk, type Edit, type Overview,
-  type Projection, type Report,
+  type Projection, type Report, type MapEvidence,
 } from "@belllabs/mission-control-transport";
 import { Evidence, History, Output } from "./evidence";
 
@@ -14,7 +14,8 @@ type Placement = "inline" | "panel" | "full";
 type Tab = "Chat" | "Timeline" | "Report" | "Evidence";
 type Props = {
   plan: Overview; state: Projection; time: string; rail: ComponentProps<typeof ProjectRail>;
-  report(signal: AbortSignal): Promise<Report>; disconnect(): void;
+  report(signal: AbortSignal): Promise<Report>; members(signal: AbortSignal): Promise<MapEvidence>;
+  disconnect(): void;
 };
 
 function initial(key: string) {
@@ -71,7 +72,7 @@ function Editor({ desk, plan, placement, place, apply, close }: {
   </div>;
 }
 
-export function Review({ plan, state, time, rail, report, disconnect }: Props) {
+export function Review({ plan, state, time, rail, report, members, disconnect }: Props) {
   const key = draftKey(plan);
   const [{ draft: desk, storage }, setSession] = useState(() => initial(key));
   const [rename, setRename] = useState<string | null>(null);
@@ -199,7 +200,7 @@ export function Review({ plan, state, time, rail, report, disconnect }: Props) {
             </nav>
             {tab === "Timeline" && <History state={state} focus={choose} />}
             {tab === "Evidence" && <Evidence state={state} plan={plan} />}
-            {tab === "Report" && (reportReady ? <Output read={report} evidence={() => open("Evidence")} /> :
+            {tab === "Report" && (reportReady ? <Output read={report} members={members} evidence={() => open("Evidence")} /> :
               <div className="mw-card">No accepted report is available for this run.</div>)}
             {tab === "Chat" && <>
               <div className="mw-line">

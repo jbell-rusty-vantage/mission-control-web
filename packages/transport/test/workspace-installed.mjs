@@ -57,17 +57,28 @@ if (phase === "offline" || phase === "closed") {
     const again = await rebuild(read, selection, signal, first);
     assert.deepEqual(first.rows, again.rows.slice(0, first.to));
     assert.equal(first.to, first.rows.length);
-    let report;
+    let report, evidence;
     if (plan.accepted) {
       report = await call({ action: "report", target });
       assert.equal(report.hash, "sha256:" + createHash("sha256").update(report.text).digest("hex"));
       assert.equal(Buffer.byteLength(report.text), report.bytes);
       assert.equal(first.to, again.to);
+      evidence = await call({ action: "members", target });
+      assert.equal(evidence.members.length, item.project === "atlas" ? 3 : 6);
+      for (const [index, member] of evidence.members.entries()) {
+        const key = "k0" + index;
+        assert.equal(member.key, key);
+        assert.equal(member.address, "fan/item:" + key + "/work");
+        assert.equal(member.text, key);
+        assert.equal(member.hash, "sha256:" + createHash("sha256").update(key).digest("hex"));
+      }
+      await call({ action: "members", target: { ...target, attachment: other.attachment } }, 403);
+      await call({ action: "members", target, address: "foreign" }, 403);
     } else {
       assert.equal(phase, "initial");
       await call({ action: "report", target }, 403);
     }
-    views.push({ plan, report, boundary: first.to, eventsDigest: await sha(first.rows) });
+    views.push({ plan, report, evidence, boundary: first.to, eventsDigest: await sha(first.rows) });
   }
   assert.notEqual(draftKey(views[0].plan), draftKey(views[1].plan));
   console.log(JSON.stringify({ phase, views, log }, null, 2));

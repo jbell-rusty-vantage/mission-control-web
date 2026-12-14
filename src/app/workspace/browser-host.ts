@@ -1,5 +1,5 @@
 import {
-  binding, StreamError, type Listing, type Overview, type Report, type WorkspaceHost,
+  binding, StreamError, type Listing, type MapEvidence, type Overview, type Report, type WorkspaceHost,
 } from "@belllabs/mission-control-transport";
 
 async function read<T>(body: unknown, signal: AbortSignal): Promise<T> {
@@ -24,6 +24,7 @@ export const browserHost: WorkspaceHost = {
       read: (query, signal) => read<unknown>({ action: "timeline", target, query }, signal),
       inspect: signal => read<Overview>({ action: "inspect", target }, signal),
       report: signal => read<Report>({ action: "report", target }, signal),
+      members: signal => read<MapEvidence>({ action: "members", target }, signal),
     };
   },
 };

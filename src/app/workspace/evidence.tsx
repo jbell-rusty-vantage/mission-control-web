@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Mark } from "@belllabs/mission-control-react";
 import {
-  meanings, project, StreamError, type Overview, type Projection, type Report,
+  meanings, project, StreamError, type MapEvidence, type Overview, type Projection, type Report,
 } from "@belllabs/mission-control-transport";
 
 export function Evidence({ plan, state }: { plan: Overview; state: Projection }) {
@@ -82,7 +82,45 @@ export function History({ state, focus }: { state: Projection; focus(stage: stri
 }
 
 type Read = (signal: AbortSignal) => Promise<Report>;
-export function Output({ read, evidence }: { read: Read; evidence(): void }) {
+type OpenMembers = (signal: AbortSignal) => Promise<MapEvidence>;
+
+function Inputs({ read }: { read: OpenMembers }) {
+  const [data, setData] = useState<MapEvidence>();
+  const [problem, setProblem] = useState("");
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!version) return;
+    const controller = new AbortController();
+    read(controller.signal).then(result => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(e => {
+      if (!controller.signal.aborted) setProblem(e instanceof StreamError ? e.code : "offline");
+    });
+    return () => controller.abort();
+  }, [version, read]);
+  if (!data) return <>
+    {problem && <p role="status">Map evidence unavailable · {problem}</p>}
+    <button className="mw-secondary" disabled={!!version && !problem} onClick={() => {
+      setProblem(""); setVersion(version + 1);
+    }}>{problem ? "Retry map evidence" : version ? "Checking member records…" : "Open map results"}</button>
+  </>;
+  return <div className="mw-stack">
+    <h2>Map results</h2>
+    <p>{data.members.length} child outputs verified against the accepted map. These are separate service reads.</p>
+    <details>
+      <summary>Map revision · {data.source.bytes} bytes</summary>
+      <code>{data.source.revision}<br />{data.source.hash}</code>
+    </details>
+    {data.members.map(m => <details key={m.revision}>
+      <summary>{m.key} · {m.bytes} bytes · {m.address}</summary>
+      <pre>{m.text}</pre>
+      <p>Submitted {m.submitted} · accepted {m.accepted}</p>
+      <code>{m.revision}<br />{m.hash}</code>
+    </details>)}
+  </div>;
+}
+
+export function Output({ read, evidence, members }: { read: Read; evidence(): void; members: OpenMembers }) {
   const [value, setValue] = useState<Report>();
   const [failure, setFailure] = useState("");
   const [version, setVersion] = useState(0);
@@ -109,6 +147,7 @@ export function Output({ read, evidence }: { read: Read; evidence(): void }) {
         <div><dt>SHA-256</dt><dd><code>{value.hash.slice(7)}</code></dd></div>
         <div><dt>Run positions</dt><dd>Submitted {value.submitted} · accepted {value.accepted}</dd></div>
       </dl>
+      <Inputs read={members} />
       <button className="mw-link" onClick={evidence}>See run evidence <Mark name="arrow" /></button>
     </> : <p role="status">{failure ? "Output unavailable · " + failure : "Reading the output and checking the bytes…"}</p>}
     {failure && <button className="mw-secondary" onClick={() => setVersion(version + 1)}>Retry read</button>}

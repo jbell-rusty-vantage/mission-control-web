@@ -138,3 +138,52 @@ test("reopen a fixed, accepted revision and check identity, acceptance, coverage
   for (const patch of [{ acceptance_position: 10 }, { acceptance_position: 4 }, { revision: 2 }])
     await assert.rejects(dispatch(request, items, read(patch)), problem("stale"));
 });
+
+test("map reads follow only fixed members and require exact custody witnesses", async () => {
+  const source = randomUUID();
+  const rows = ["k00", "k01", "k02"].map(key => ({
+    key, status: "accepted",
+    outputs: { out: { address: "fan/item:" + key + "/work", revision_id: randomUUID(), output: "out",
+      attempt: 1, revision: 1, hash: hash(key), size: 3, media_type: "text/plain" } },
+  }));
+  const calls = [];
+  const query = { action: "members", target };
+  function serviceWith(index) {
+    return async (op, q) => {
+      calls.push([op, q.address]);
+      assert.equal(q.run_id, a.run);
+      if (op === "run_show")
+        return { run_id: a.run, workflow_id: a.workflowId, status: "ended", accepted: true, position: 60 };
+      const map = q.address === "fan";
+      const row = rows.find(x => x.outputs.out.address === q.address);
+      assert(map || row);
+      const data = Buffer.from(map ? JSON.stringify(index) : row.key);
+      const id = map ? source : row.outputs.out.revision_id;
+      if (op === "run_output") return { state: "available", revision: {
+        availability: "present", revision: 1, revision_id: id, hash: hash(data), size: data.length,
+        submission_position: map ? 41 : 4, acceptance_position: map ? 49 : 14,
+        media_type: map ? "application/json" : "text/plain",
+      } };
+      assert.equal(op, "run_output_body");
+      return { state: "available", availability: "present", revision_ref: id, hash: hash(data),
+        data_base64: data.toString("base64"), offset: 0, total_bytes: data.length, returned_bytes: data.length,
+        next_offset: null };
+    };
+  }
+  const result = await dispatch(query, items, serviceWith(rows));
+  assert.deepEqual(result.members.map(m => m.text), ["k00", "k01", "k02"]);
+  for (const mutate of [
+    index => index.pop(),
+    index => { index[1].key = "k00"; },
+    index => { index[0].status = "held"; },
+    index => { index[1].outputs.out.revision_id = randomUUID(); },
+    index => { index[0].outputs.out.address = "other"; },
+    index => { index[1].outputs.out.hash = hash("wrong"); },
+  ]) {
+    const index = structuredClone(rows);
+    mutate(index);
+    await assert.rejects(dispatch(query, items, serviceWith(index)), StreamError);
+  }
+  assert(!calls.some(([,addr]) => addr === "other"));
+  await assert.rejects(dispatch({ ...query, address: "other" }, items, serviceWith(rows)), problem("scope"));
+});

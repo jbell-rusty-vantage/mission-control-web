@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   binding, ensure, isObject, pageOf, projection, protocol, resolveBinding, StreamError, workspaceQuery,
-  type Listing, type Overview, type Report, type Seal,
+  type Listing, type MapEvidence, type Overview, type Report, type Seal,
 } from "../../packages/transport/src/index.ts";
 
 type Capture = Listing & { workflowId: string; seal: Seal };
@@ -80,17 +80,17 @@ async function show(item: Capture, read: ReadMember): Promise<Overview> {
   return { ...item, status: field(raw.status), position: count(raw.position), accepted: raw.accepted };
 }
 
-async function report(item: Capture, read: ReadMember): Promise<Report> {
-  const view = await show(item, read);
+async function output(view: Overview, read: ReadMember, address: string, name: string): Promise<Report> {
   ensure(view.accepted && view.status === "ended", "unavailable");
-  const query = { run_id: item.run, address: "read", output: "out", revision: 1, attempt: 1 };
+  const query = { run_id: view.run, address, output: name, revision: 1, attempt: 1 };
   const metadata = await read("run_output", query);
   ensure(isObject(metadata) && metadata.state === "available" && isObject(metadata.revision), "unavailable");
   const r = metadata.revision;
   const submitted = count(r.submission_position);
   const accepted = count(r.acceptance_position);
   const bytes = count(r.size);
-  ensure(r.availability === "present" && r.media_type === "text/plain" && r.revision === 1 &&
+  const media = name === "results" ? "application/json" : "text/plain";
+  ensure(r.availability === "present" && r.media_type === media && r.revision === 1 &&
     accepted > submitted && accepted <= view.position && bytes <= 65536, "stale");
   const revision = field(r.revision_id, uuid);
   const body = await read("run_output_body", { ...query, offset: 0, limit: 65536 });
@@ -105,6 +105,30 @@ async function report(item: Capture, read: ReadMember): Promise<Report> {
     bytes, submitted, accepted };
 }
 
+// Only the two known map shapes are supported. Never use a path supplied by
+// the worker or the renderer. Every child read checks the same run and version.
+async function members(view: Overview, read: ReadMember): Promise<MapEvidence> {
+  const { text, ...source } = await output(view, read, "fan", "results");
+  const index: unknown = JSON.parse(text);
+  const width = view.project === "atlas" ? 3 : view.project === "harbor" ? 6 : 0;
+  ensure(width > 0 && Array.isArray(index) && index.length === width, "scope");
+  const result: MapEvidence["members"] = [];
+  for (let i = 0; i < width; i++) {
+    const key = "k0" + i;
+    const address = "fan/item:" + key + "/work";
+    const row: unknown = index[i];
+    ensure(isObject(row) && row.key === key && row.status === "accepted" && isObject(row.outputs), "scope");
+    const ref = row.outputs.out;
+    ensure(isObject(ref) && ref.address === address && ref.output === "out" &&
+      ref.attempt === 1 && ref.revision === 1 && ref.media_type === "text/plain", "scope");
+    const child = await output(view, read, address, "out");
+    ensure(child.revision === ref.revision_id && child.hash === ref.hash && child.bytes === ref.size &&
+      !result.some(previous => previous.revision === child.revision), "stale");
+    result.push({ ...child, address, key });
+  }
+  return { source, members: result };
+}
+
 export async function dispatch(request: unknown, items: Capture[], read: ReadMember) {
   ensure(isObject(request), "scope");
   if (request.action === "list") {
@@ -115,7 +139,8 @@ export async function dispatch(request: unknown, items: Capture[], read: ReadMem
   const selected = resolveBinding(items, request.target);
   ensure(Object.keys(request).length === (request.action === "timeline" ? 3 : 2), "scope");
   if (request.action === "inspect") return show(selected, read);
-  if (request.action === "report") return report(selected, read);
+  if (request.action === "report") return output(await show(selected, read), read, "read", "out");
+  if (request.action === "members") return members(await show(selected, read), read);
   ensure(request.action === "timeline", "scope");
   const reply = await read("run_subscription", workspaceQuery(selected, request.query));
   ensure(isObject(reply) && isObject(reply.receipt));

@@ -122,7 +122,7 @@ function Connected({ item, rail, retry }: {
     setPaused(!paused);
   }
   if (live && !paused) return <Review key={draftKey(live.plan)} {...live} rail={rail}
-    report={port.report} disconnect={toggle} />;
+    report={port.report} members={port.members} disconnect={toggle} />;
   const reason = "reason" in status ? status.reason : "";
   const label = paused ? "Disconnected" : status.phase === "connecting" ? "Checking access" :
     status.phase === "reconnecting" ? "Reconnecting" :
