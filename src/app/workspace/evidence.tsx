@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Mark } from "@belllabs/mission-control-react";
+import {
+  meanings, project, StreamError, type Overview, type Projection, type Report,
+} from "@belllabs/mission-control-transport";
+
+export function Evidence({ plan, state }: { plan: Overview; state: Projection }) {
+  const { seal } = plan;
+  const views = project(state);
+  return <div className="mw-stack" id="evidence">
+    <div className="mw-card">
+      <div className="mw-line"><h2>Run evidence</h2><span className="mw-tag">Service records</span></div>
+      <p>Validation, plan and decision came from the launch receipts. Status is a separate run read.
+        The timeline counts subscription events.</p>
+      <dl className="mw-facts mw-wide">
+        {[
+          ["Run", plan.run], ["Workflow", plan.workflowId], ["Plan", seal.plan],
+          ["Configuration", seal.configuration], ["Approval", seal.approval + " · test " + seal.decision],
+          ["Run position", plan.position], ["Events", state.to],
+          ["Last event digest", state.rows.at(-1)?.digest ?? "Unavailable"],
+        ].map(([name,value]) => <div key={name}><dt>{name}</dt><dd><code>{value}</code></dd></div>)}
+      </dl>
+    </div>
+    <div className="mw-card">
+      <h2>Saved views</h2><p>Summaries at event {state.to}. The browser saves these with the cursor.</p>
+      {views.map(view => <details key={view.head}>
+        <summary>{view.head} <small>· {view.availability}</small></summary>
+        {view.rows.map((row,i) => <div className="mw-detail" key={i}>
+          <span>{row.title}</span> {row.value} <small>#{row.seq}</small>
+        </div>)}
+        {view.next && <small>First page only. Search the timeline for more.</small>}
+      </details>)}
+    </div>
+  </div>;
+}
+
+export function History({ state, focus }: { state: Projection; focus(stage: string): void }) {
+  const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(20);
+  const rows = state.rows.filter(row => {
+    const p = row.payload;
+    return [row.seq, row.kind, p.address, "entry" in p ? p.type : ""].join(" ")
+      .toLowerCase().includes(filter.trim().toLowerCase());
+  }).reverse();
+  return <div className="mw-card" id="timeline">
+    <div className="mw-line"><h2>Timeline</h2><small>{rows.length} events · newest first</small></div>
+    <label className="mw-search"><Mark name="search" />
+      <input type="search" aria-label="Filter events" placeholder="Find a stage, event or position" value={filter}
+        onChange={e => { setFilter(e.target.value); setLimit(20); }} />
+    </label>
+    {rows.slice(0, limit).map(row => {
+      const p = row.payload;
+      const entry = "entry" in p ? p : null;
+      return <details key={row.id} className="mw-event">
+        <summary><code>#{row.seq}</code> {entry ? entry.type.replaceAll("_"," ") : row.kind.replaceAll("."," ")}
+          <small>{p.address || "Run"} · {new Date(row.at).toLocaleTimeString()}</small></summary>
+        <p>{meanings[row.kind]} {entry && entry.state}</p>
+        <p>Attempt {p.attempt}{entry && " · Session " + entry.session + " · Generation " + entry.generation}</p>
+        {entry?.output && <p>{entry.output.name} · revision {entry.output.revision} · {entry.output.id}</p>}
+        <code>{row.digest}</code>
+        {entry && <button className="mw-secondary" onClick={() => focus(p.address)}>Inspect agent</button>}
+      </details>;
+    })}
+    {rows.length === 0 && <p>No events match this filter.</p>}
+    {rows.length > limit && <button className="mw-secondary" onClick={() => setLimit(limit + 30)}>Show older events</button>}
+  </div>;
+}
+
+type Read = (signal: AbortSignal) => Promise<Report>;
+export function Output({ read, evidence }: { read: Read; evidence(): void }) {
+  const [value, setValue] = useState<Report>();
+  const [failure, setFailure] = useState("");
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const active = new AbortController();
+    setFailure("");
+    setValue(undefined);
+    read(active.signal).then(data => {
+      if (!active.signal.aborted) setValue(data);
+    }).catch(e => {
+      if (!active.signal.aborted) setFailure(e instanceof StreamError ? e.code : "offline");
+    });
+    return () => active.abort();
+  }, [read, version]);
+  return <div className="mw-card" id="report">
+    <div className="mw-line"><h2>Worker output</h2>{value && <span className="mw-tag" data-tone="ok">Hash verified</span>}</div>
+    <p>Read stage · out · attempt 1 · revision 1</p>
+    {value ? <>
+      <pre>{value.text}</pre>
+      <p>The scripted worker returned the text above. Any path in the text belongs to the worker sandbox.</p>
+      <dl className="mw-facts mw-wide">
+        <div><dt>Size</dt><dd>{value.bytes} bytes</dd></div>
+        <div><dt>Revision</dt><dd><code>{value.revision}</code></dd></div>
+        <div><dt>SHA-256</dt><dd><code>{value.hash.slice(7)}</code></dd></div>
+        <div><dt>Run positions</dt><dd>Submitted {value.submitted} · accepted {value.accepted}</dd></div>
+      </dl>
+      <button className="mw-link" onClick={evidence}>See run evidence <Mark name="arrow" /></button>
+    </> : <p role="status">{failure ? "Output unavailable · " + failure : "Reading the output and checking the bytes…"}</p>}
+    {failure && <button className="mw-secondary" onClick={() => setVersion(version + 1)}>Retry read</button>}
+  </div>;
+}

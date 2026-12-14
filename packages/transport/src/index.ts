@@ -5,3 +5,4 @@ export * from "./projection.ts";
 export * from "./reader.ts";
 export * from "./connection.ts";
 export * from "./workspace.ts";
+export * from "./drafts.ts";

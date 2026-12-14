@@ -1,7 +1,7 @@
 {
   "name": "@belllabs/mission-control-react", "version": "0.1.0", "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./styles.css": "./src/styles.css" },
+  "exports": { ".": "./src/index.ts", "./styles.css": "./src/styles.css", "./workspace.css": "./src/workspace.css" },
   "files": ["src"], "peerDependencies": { "react": "^19.3.1" },
   "sideEffects": ["**/*.css"]
 }

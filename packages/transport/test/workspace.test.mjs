@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import {
-  binding, draftKey, projection, protocol, resolveBinding, StreamError, workspaceQuery,
+  binding, blankDesk, draftKey, editDesk, projection, protocol, resolveBinding, restoreDesk, StreamError, workspaceQuery,
 } from "../src/index.ts";
 import { capture, dispatch, service } from "../../../src/lib/fixture-host.ts";
 
@@ -24,6 +24,41 @@ const target = binding(a);
 const items = [a, b];
 const query = { protocol, projection, limit: 100, run_id: a.run, start: "current" };
 const problem = code => error => error instanceof StreamError && error.code === code;
+
+test("unsent drafts, child agents and thread selection remain independent", () => {
+  let desk = blankDesk();
+  const edit = event => { desk = editDesk(desk, event); };
+  edit({ kind: "type", text: "unfinished" });
+  edit({ kind: "focus", stage: "fan/item:k01/work" });
+  edit({ kind: "type", text: "first" });
+  edit({ kind: "focus", stage: "fan/item:k02/work" });
+  edit({ kind: "type", text: "second" });
+  edit({ kind: "new", id: "next" });
+  edit({ kind: "rename", title: "Parallel" });
+  edit({ kind: "type", text: "separate" });
+  edit({ kind: "thread", id: "main" });
+  assert.deepEqual(restoreDesk(JSON.parse(JSON.stringify(desk))), desk);
+  assert.equal(desk.stage, "chat");
+  assert.deepEqual(desk.threads[0].messages, {
+    chat: "unfinished", "fan/item:k01/work": "first", "fan/item:k02/work": "second",
+  });
+  assert.equal(desk.threads[1].messages.chat, "separate");
+  assert.throws(() => edit({ kind: "thread", id: "other" }), problem("scope"));
+  assert.throws(() => restoreDesk({ ...desk, threads: desk.threads.concat(desk.threads) }), problem("schema"));
+  assert.throws(() => edit({ kind: "focus", stage: "__proto__" }), problem("scope"));
+});
+
+test("all editor placements share one revision and refuse obsolete changes", () => {
+  const note = { instruction: "Follow up", requestedModel: "unverified" };
+  const edit = { kind: "propose", base: 0, stage: "read", note };
+  const changed = editDesk(blankDesk(), edit);
+  assert.throws(() => editDesk(changed, edit), problem("stale"));
+  assert.throws(() => editDesk(changed, { kind: "discard", base: 0, stage: "read" }), problem("stale"));
+  const reverted = editDesk(changed, { kind: "discard", base: 1, stage: "read" });
+  assert.equal(reverted.revision, 2);
+  assert.deepEqual(reverted.notes, {});
+  assert.deepEqual(changed.notes.read, note);
+});
 
 test("one binding per run, project and attachment, independent of display names", () => {
   assert.equal(resolveBinding(items, target), a);
