@@ -24,9 +24,18 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try { body = await request.json(); } catch { return reply({ problem: "schema" }, 400); }
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
+  let profile: unknown;
   try {
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
-    const profile: unknown = JSON.parse(await readFile(path, { encoding: "utf-8", signal }));
+    profile = JSON.parse(await readFile(path, { encoding: "utf-8", signal }));
+  } catch (error) {
+    // The disposable owner removes the profile at shutdown. There is no
+    // attachment to retry. Other read failures can still be transient.
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return reply({ problem: "unavailable" }, 404);
+    return reply({ problem: "offline" }, 503);
+  }
+  try {
     const { items, read } = service(profile, signal);
     return reply(await dispatch(body, items, read));
   } catch (error) {
