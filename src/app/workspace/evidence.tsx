@@ -39,24 +39,37 @@ export function Evidence({ plan, state }: { plan: Overview; state: Projection })
 export function History({ state, focus }: { state: Projection; focus(stage: string): void }) {
   const [filter, setFilter] = useState("");
   const [limit, setLimit] = useState(20);
-  const rows = state.rows.filter(row => {
+  const [boundary, hold] = useState<number>();
+  const needle = filter.trim().toLowerCase();
+  const rows = state.rows.slice(0, boundary ?? state.to).filter(row => {
     const p = row.payload;
+    if (needle.startsWith("#")) return "#" + row.seq === needle;
     return [row.seq, row.kind, p.address, "entry" in p ? p.type : ""].join(" ")
-      .toLowerCase().includes(filter.trim().toLowerCase());
+      .toLowerCase().replaceAll("_", " ").includes(needle.replaceAll("_", " "));
   }).reverse();
   return <div className="mw-card" id="timeline">
-    <div className="mw-line"><h2>Timeline</h2><small>{rows.length} events · newest first</small></div>
+    <div className="mw-line"><h2>Timeline</h2><small>{rows.length} {rows.length === 1 ? "event" : "events"} · newest first</small></div>
+    <div className="mw-line">
+      <small>{boundary === undefined ? "Following event " + state.to :
+        "Held at event " + boundary + " · " + (state.to - boundary) + " newer"}</small>
+      <button className="mw-link" onClick={() => hold(boundary === undefined ? state.to : undefined)}>
+        {boundary === undefined ? "Hold position" : "Follow newest"}
+      </button>
+    </div>
     <label className="mw-search"><Mark name="search" />
-      <input type="search" aria-label="Filter events" placeholder="Find a stage, event or position" value={filter}
-        onChange={e => { setFilter(e.target.value); setLimit(20); }} />
+      <input type="search" aria-label="Filter events" placeholder="Find a stage, event or #position" value={filter}
+        onChange={e => { setFilter(e.target.value); setLimit(20); if (e.target.value) hold(boundary ?? state.to); }} />
     </label>
     {rows.slice(0, limit).map(row => {
       const p = row.payload;
       const entry = "entry" in p ? p : null;
-      return <details key={row.id} className="mw-event">
+      return <details key={row.id} className="mw-event" onToggle={e => {
+        if (e.currentTarget.open) hold(previous => previous ?? state.to);
+      }}>
         <summary><code>#{row.seq}</code> {entry ? entry.type.replaceAll("_"," ") : row.kind.replaceAll("."," ")}
+          {entry && " · " + (row.kind === "entry.opened" ? "opened" : entry.state)}
           <small>{p.address || "Run"} · {new Date(row.at).toLocaleTimeString()}</small></summary>
-        <p>{meanings[row.kind]} {entry && entry.state}</p>
+        <p>{meanings[row.kind]}</p>
         <p>Attempt {p.attempt}{entry && " · Session " + entry.session + " · Generation " + entry.generation}</p>
         {entry?.output && <p>{entry.output.name} · revision {entry.output.revision} · {entry.output.id}</p>}
         <code>{row.digest}</code>
