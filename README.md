@@ -1,12 +1,35 @@
 # Mission Control web
 
-The home page links to a recorded research mission and an authenticated run monitor. Both display a mission map. The public replay uses selected events from the reviewed TruDiagnostic capture. The operator map uses events delivered by Mission Control’s Socket.IO `/missions` namespace.
+The home page links to a workflow workspace, a run monitor and a public replay of selected events from the reviewed TruDiagnostic capture.
 
 ## Local development
 
 Use Node 24+ and the pinned pnpm version. Run `pnpm install --frozen-lockfile`, then `pnpm dev` or `pnpm check` followed by `pnpm start`. The app listens at http://127.0.0.1:3101. The health route reports web-process health only.
 
+## Workflow workspace
+
+Open `/workspace`. By default the service is unavailable. The opt-in loopback lab supplies two fixture projects under one disposable identity. Use it on a private workstation only. Anyone able to connect locally could read this test account. The lab host reads an expiring server-side profile. Never provide real credentials, expose the listener or commit a profile.
+
+Select a project and inspect the checked workflow, warnings, approval hashes and stage settings. Draft edits stay local. Changing a setting makes the displayed approval stale for that draft. The service owns validation, signing and execution. Select an earlier event while work continues, then follow the latest event. Reopen the accepted map and compare the child revision and digest with the report. An absent report, a scope refusal and an interrupted connection require different action.
+
+The independent client in `packages/transport` takes an authenticated `Host` and a `Store`. Supply an opaque attachment ID, a scoped read function and optionally a socket factory. Isolate checkpoints by attachment and run. Persist a page before acknowledging it. The candidate `mc.subscription/1` service is required. The compatibility monitor has its own cursors. Run these checks after installing the locked workspace.
+
+```powershell
+node --test packages/transport/test/recovery.test.mjs packages/transport/test/workspace.test.mjs
+pnpm check
+```
+
+### Windows host requirements
+
+Use a provisioned Windows build environment with WebView2, MSVC C++ build tools, Windows SDK, Rust MSVC, Cargo and the project's chosen Tauri CLI and locked dependencies. Check `rustc -Vv`, `cargo -V`, `cargo tauri --version` and the MSVC developer prompt before attempting a build. There is no native target here yet. Keep service supervision separate. A future native adapter should keep credentials in OS custody and expose only scoped attachment, observation and cancellation to this client. Test restart, wrong attachment, replay and revocation on both hosts before claiming parity.
+
 ## Observing a run
+
+Open `/stream` behind an authenticated same-origin gateway and supply a run UUID. This connects to the root Socket.IO namespace using the run feed contract. The gateway must authenticate the upgrade. A plain web server cannot supply that login. A disconnected session clears its visible window. Reconnect for a new snapshot. Never put an access token in a URL.
+
+### Legacy monitor
+
+Expand **Legacy monitor · /missions** for an older backend. The instructions below describe that separate operator session.
 
 Serve the configured backend using `mission_control.bootstrap.realtime:create_asgi_app`. For the local showcase, its port is 8018 and its Socket.IO origin allowlist includes `http://127.0.0.1:3101`. On Windows use `--loop mission_control.bootstrap.api:api_loop_factory`. Set `MISSION_SOCKET_ORIGIN` to the trusted backend origin when starting the web app when the default differs. A deployed monitor requires an HTTPS origin.
 
