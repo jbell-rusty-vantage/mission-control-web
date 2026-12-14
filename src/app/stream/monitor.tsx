@@ -1,137 +1,149 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { io, type Socket } from "socket.io-client";
-import { MissionMap, type MissionMapEvent } from "@belllabs/mission-control-react";
-import { Workspace, type OperatorRun } from "./workspace";
-import { LineageList, mergeLineage, type Lineage, type LineageNotice } from "./lineage";
+import { io } from "socket.io-client";
 
-type Cursor = { stream: string; position: string; generation?: number };
-type Envelope = {
-  event_id: string; kind: string; occurred_at: string; cursor: Cursor;
-  stream: "mission_events" | "provider_frames"; execution_ref?: string; generation?: number;
-  payload?: { unit_key?: string; lane_profile?: string } | null;
-  subordinate_ref?: { native_child_ref?: string } | null;
-};
-type EventRow = MissionMapEvent & { cursor: Cursor };
+type Row = { position: number; address: string; kind: string; type: string };
+type RecordMap = Record<string, unknown>;
+const object = (v: unknown): v is RecordMap => !!v && typeof v === "object" && !Array.isArray(v);
+const mark = (v: unknown): v is string => typeof v === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
 
+// Pinned run_feed compatibility view. Its positions, cursor and ACK are not
+// mc.subscription/1. Never mix these rows with a workspace checkpoint.
 export default function StreamMonitor({ endpoint }: { endpoint: string }) {
   const [status, setStatus] = useState("Disconnected");
-  const [rows, setRows] = useState<EventRow[]>([]);
-  const [session, setSession] = useState<OperatorRun | null>(null);
-  const [gap, setGap] = useState("");
-  const [lineage, setLineage] = useState<Lineage | null>(null);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [active, setActive] = useState(false);
   const cleanup = useRef<() => void>(() => {});
   useEffect(() => () => cleanup.current(), []);
+  useEffect(() => {
+    if (status !== "Connecting" && status !== "Reading the snapshot") return;
+    const pending = window.setTimeout(() => {
+      cleanup.current();
+      setStatus("Subscription timed out. Check the authenticated gateway.");
+    }, 15000);
+    return () => window.clearTimeout(pending);
+  }, [status]);
 
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     cleanup.current();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const application = String(data.get("application")).trim();
-    const run = String(data.get("run")).trim();
-    const token = String(data.get("token")).trim();
-    const socket: Socket = io(endpoint + "/missions", {
-      auth: { application_id: application, token },
-      transports: ["websocket"], autoConnect: false, forceNew: true,
+    const run = String(new FormData(event.currentTarget).get("run") ?? "").trim();
+    if (!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(run)) {
+      setStatus("Enter a run UUID.");
+      return;
+    }
+    const socket = io(endpoint, {
+      path: "/socket.io", auth: { request_id: crypto.randomUUID().replaceAll("-", "") },
+      transports: ["websocket"], autoConnect: false, forceNew: true, reconnection: false,
     });
-    form.reset();
-    const cursors = new Map<string, Cursor>();
-    const pending = new Map<string, Cursor>();
-    const seen = new Set<string>();
-    let subscription = "";
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const remember = (cursor: Cursor) => {
-      const split = cursor.position.lastIndexOf(":");
-      const key = cursor.stream + "/" + (split < 0 ? "" : cursor.position.slice(0, split));
-      cursors.set(key, cursor);
-      return key;
-    };
-    const onRow = (row: Envelope) => {
-      pending.set(remember(row.cursor), row.cursor);
-      if (!seen.has(row.event_id)) {
-        seen.add(row.event_id);
-        if (seen.size > 400) seen.delete(seen.values().next().value!);
-        const event: EventRow = {
-          id: row.event_id, kind: row.kind, at: row.occurred_at, stream: row.stream, cursor: row.cursor,
-          execution: row.execution_ref, generation: row.generation, unit: row.payload?.unit_key,
-          lane: row.payload?.lane_profile, child: row.subordinate_ref?.native_child_ref,
-        };
-        setRows(previous => [...previous, event].slice(-200));
-      }
-      if (!timer) timer = setTimeout(() => {
-        timer = undefined;
-        if (subscription && pending.size && socket.connected) {
-          socket.emit("ack", { subscription_id: subscription, cursors: [...pending.values()] });
-          pending.clear();
+    let disposed = false;
+    let generation: string | undefined;
+    let visible: Row[] = [];
+    let position = 0;
+    let epoch = 0;
+    let received = 0;
+    let starting = true;
+    function stop(reason: string) {
+      if (disposed) return;
+      disposed = true;
+      generation = undefined;
+      visible = [];
+      socket.removeAllListeners();
+      socket.disconnect();
+      setRows([]);
+      setActive(false);
+      setStatus(reason);
+    }
+    cleanup.current = () => stop("Disconnected");
+    function subscribe(cursor?: string) {
+      if (disposed) return;
+      setStatus("Connecting");
+      generation = undefined;
+      starting = !cursor;
+      const current = ++epoch;
+      const target = { run_id: run, limit: 100, ...(cursor ? { cursor } : {}) };
+      socket.emit("subscribe", target, (result: unknown) => {
+        if (disposed || epoch !== current) return;
+        if (!object(result) || result.state !== "subscribed" || !mark(result.generation)) {
+          stop("Subscription rejected. Verify the run and current access.");
+          return;
         }
-      }, 125);
-    };
-    setRows([]);
-    setGap("");
-    setLineage(null);
-    setSession({ application, run, token });
-    setStatus("Connecting");
-    socket.on("connect", () => {
-      setStatus("Subscribing");
-      socket.emit("subscribe", { request_id: crypto.randomUUID(), application_id: application,
-        target: { kind: "run", id: run }, streams: ["mission_events", "provider_frames"], include_descendants: true,
-        cursors: cursors.size ? [...cursors.values()] : [{ stream: "mission_events", position: "0" }] });
-    });
-    socket.on("subscribed", ack => {
-      subscription = ack.subscription_id;
-      setStatus("Following run");
-      if (ack.gap) setGap("The backend reported a gap in the replay.");
-    });
-    socket.on("snapshot", notice => {
-      if (notice.covered) remember(notice.covered);
-      if (notice.reason === "cursor_expired" || notice.reason === "stale_generation") {
-        setGap("Replay coverage changed · " + notice.reason);
+        generation = result.generation;
+        setStatus(starting ? "Reading the snapshot" : "Following the feed from history");
+      });
+    }
+    function receive(kind: "snapshot" | "changes", page: unknown, ack: unknown) {
+      if (disposed || !generation || !object(page) || page.generation !== generation) return;
+      if (page.state !== kind || page.run_id !== run || page.prefix !== "" ||
+          typeof ack !== "function" || !mark(page.cursor) || !Array.isArray(page.items) ||
+          page.items.length > 100 || !Number.isSafeInteger(page.high_water) ||
+          (kind === "snapshot") !== starting) {
+        stop("Feed mismatch. Reconnect to read the authorized history.");
+        return;
       }
-    });
-    socket.on("mission_event", onRow);
-    socket.on("provider_frame", onRow);
-    socket.on("lineage", (notice: LineageNotice) => setLineage(previous => mergeLineage(previous, notice)));
-    socket.on("resync_required", (notice: { code: string; detached: boolean; replay_from: Cursor[] }) => {
-      for (const cursor of notice.replay_from) pending.delete(remember(cursor));
-      setGap("Replay continuity changed · " + notice.code);
-      if (notice.detached) socket.disconnect();
-    });
-    socket.on("stream_error", error => setStatus("Stream error: " + error.code));
-    socket.on("connect_error", error => setStatus("Connection failed: " + error.message));
-    socket.on("disconnect", reason => { subscription = ""; pending.clear(); setStatus("Disconnected: " + reason); });
-    cleanup.current = () => {
-      clearTimeout(timer); socket.removeAllListeners(); socket.disconnect(); socket.auth = {};
-    };
+      const here = generation;
+      if (kind === "snapshot") {
+        // The first page only describes open entries and admissions. Rebuild
+        // from zero on every new connection before displaying any facts.
+        const beginning = page.history_cursor;
+        if (!mark(beginning)) { stop("History unavailable."); return; }
+        ack({ generation: here, cursor: page.cursor });
+        generation = undefined;
+        queueMicrotask(() => subscribe(beginning));
+        return;
+      }
+      const additions: Row[] = [];
+      for (const item of page.items) {
+        if (!object(item) || typeof item.position !== "number" || !Number.isSafeInteger(item.position) ||
+            item.position <= position || item.position > Number(page.high_water) ||
+            typeof item.kind !== "string" || typeof item.type !== "string" ||
+            !["event", "entry.opened", "entry.closed"].includes(item.type) ||
+            ["class", "terms", "data", "body", "message", "payload"].some(k => k in item) ||
+            item.kind === "reasoning") {
+          stop("Invalid feed page. No receipt sent.");
+          return;
+        }
+        position = item.position;
+        additions.push({
+          position, kind: item.kind, type: item.type,
+          address: typeof item.address === "string" && item.address ? item.address : "Run",
+        });
+      }
+      visible = [...visible, ...additions].slice(-200);
+      received += additions.length;
+      setRows(visible);
+      setStatus("Following run · " + received + " records through position " + position);
+      ack({ generation: here, cursor: page.cursor });
+    }
+    setRows([]);
+    setStatus("Connecting");
+    setActive(true);
+    socket.on("connect", () => subscribe());
+    socket.on("snapshot", (page, ack) => receive("snapshot", page, ack));
+    socket.on("changes", (page, ack) => receive("changes", page, ack));
+    for (const event of ["gap", "resync"]) {
+      socket.on(event, (notice: unknown) => {
+        if (generation && object(notice) && notice.generation === generation)
+          stop("Feed interrupted. Check access or narrow the run, then reconnect.");
+      });
+    }
+    socket.on("connect_error", () => stop("Connection unavailable. Check the authenticated gateway."));
+    socket.on("disconnect", () => stop("Disconnected. Reconnect for a fresh history."));
     socket.connect();
   }
-  function close() {
-    cleanup.current();
-    cleanup.current = () => {};
-    setSession(null);
-    setRows([]);
-    setGap("");
-    setLineage(null);
-    setStatus("Disconnected");
-  }
 
-  return <><section><h2>Run stream</h2>
-    <p>Connect with your scoped Mission Control operator session. Open the stream before the run starts to follow its provider frames from the beginning.</p>
-    {session ? <><p>{session.application} · {session.run}</p><button onClick={close}>Close stream</button></> :
-      <form onSubmit={connect}><label>Application<input name="application" required defaultValue="ai-engineer" /></label>
-      <label>Run ID<input name="run" required /></label>
-      <label>Operator token<input name="token" required type="password" autoComplete="off" /></label>
-      <button>Connect to run</button></form>}
+  return <section>
+    <h2>Run feed</h2>
+    <p>For an authenticated Mission Control gateway. This compatibility view reads public entry changes
+      and lifecycle events. It keeps the latest 200 records in memory. Reconnecting reads history again.</p>
+    <form onSubmit={connect}>
+      <label>Run ID<input name="run" disabled={active} autoComplete="off" required /></label>
+      {!active && <button type="submit">Connect to run</button>}
+    </form>
+    {active && <button type="button" onClick={() => cleanup.current()}>Disconnect</button>}
     <p role="status">{status}</p>
-    {gap && <p role="status">{gap}</p>}
-  </section>
-  {session && <><section><h2>Mission map</h2>
-    <p>Each room follows an observed activity. The map holds the newest 200 events in delivery order.</p>
-    <MissionMap mode="stream" events={rows} />
-    {lineage && <LineageList value={lineage} />}
-    {rows.length > 0 && <details><summary>Event stream</summary><ol>{[...rows].reverse().map(row =>
-      <li key={row.id}><time dateTime={row.at}>{row.at}</time> · {row.kind} · {row.cursor.position}</li>)}</ol></details>}
-  </section><Workspace session={session} /></>}
-  </>;
+    {rows.length > 0 && <ol aria-label="Run feed records">{[...rows].reverse().map(row =>
+      <li key={row.position}>#{row.position} · {row.kind} · {row.type} · {row.address}</li>)}</ol>}
+  </section>;
 }
